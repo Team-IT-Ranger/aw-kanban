@@ -1,0 +1,9 @@
+node_modules/
+.dev.vars
+.wrangler/
+dist/
+*.log
+# service account / secrets — ห้าม commit เด็ดขาด
+*service-account*.json
+*sa*.json
+.env

@@ -1,0 +1,15 @@
+name = "aw-kanban"
+compatibility_date = "2026-12-01"
+
+# repo นี้ serve static จาก root (index.html อยู่ราก) — คงไว้ให้ตรงกับ Cloudflare Pages project เดิม
+pages_build_output_dir = "."
+
+# Cloudflare Pages จะรันโฟลเดอร์ /functions เป็น Workers อัตโนมัติ (ไม่ถือเป็น static)
+#
+# Secrets (ตั้งผ่าน dashboard → Settings → Environment variables, หรือ `wrangler pages secret put`):
+#   SESSION_SECRET, GOOGLE_SA, SHEET_ID,
+#   OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, GAS_HOOK_URL, CF_HOOK_SECRET
+# ตอน dev วางค่าเดียวกันในไฟล์ .dev.vars (อยู่ใน .gitignore)
+
+[vars]
+ENVIRONMENT = "prod"

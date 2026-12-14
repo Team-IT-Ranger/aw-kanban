@@ -1,0 +1,13 @@
+{
+  "name": "aw-kanban",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AW Request Manager on Cloudflare Pages + Functions (migrated from Google Apps Script)",
+  "scripts": {
+    "dev": "wrangler pages dev . --compatibility-date=2026-12-01",
+    "deploy": "wrangler pages deploy ."
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  }
+}

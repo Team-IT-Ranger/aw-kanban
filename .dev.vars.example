@@ -1,0 +1,11 @@
+# คัดลอกไฟล์นี้เป็น .dev.vars (อยู่ใน .gitignore) แล้วใส่ค่าจริงสำหรับ `wrangler pages dev`
+# ห้าม commit .dev.vars
+
+SESSION_SECRET="<ค่าเดียวกับ GAS SESSION_SECRET>"
+SHEET_ID="<DESTINATION_FILEID ของ Google Sheet>"
+OAUTH_CLIENT_ID="<OAuth client id เดิมจาก frontend GAS>"
+OAUTH_CLIENT_SECRET="<OAuth client secret เดิม>"
+GAS_HOOK_URL="<URL backend GAS /exec สำหรับส่งอีเมล/แชร์ไฟล์>"
+CF_HOOK_SECRET="<ความลับร่วม Worker↔GAS>"
+# service account JSON ทั้งก้อน (ใส่เป็น string บรรทัดเดียว หรือใช้ wrangler secret ตอน prod)
+GOOGLE_SA='{"type":"service_account","client_email":"...","private_key":"-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n", ...}'

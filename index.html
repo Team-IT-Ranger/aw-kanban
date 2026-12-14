@@ -8,20 +8,49 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
-  
-  <link rel="stylesheet" href="css/style.css">
 
   <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  
-  <?!= include('styles'); ?>
+
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+
+<!-- ═══ overlay เข้าสู่ระบบ (โชว์เฉพาะตอนไม่มี session) ═══ -->
+<div id="signin-overlay" style="display:none;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;background:#1a1d24;padding:20px;">
+  <div style="max-width:400px;width:90%;padding:36px 30px;background:#22262f;border:1px solid rgba(255,255,255,.08);border-radius:16px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.45);">
+    <div style="font-size:20px;font-weight:600;color:#e8eaf0;margin-bottom:6px;">🎨 AW Request Manager</div>
+    <div id="signin-note" style="font-size:13px;color:#7a849a;margin-bottom:26px;">กรุณาเข้าสู่ระบบด้วยบัญชี Google ของบริษัท</div>
+    <a id="signin-link" target="_top" href="#" onclick="return openLogin(event)" style="display:inline-flex;align-items:center;gap:12px;background:#fff;color:#3c4043;font-size:15px;font-weight:600;text-decoration:none;padding:12px 24px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);">
+      <span style="font-weight:700;font-size:18px;font-family:Arial,sans-serif;background:conic-gradient(from -45deg,#ea4335 0deg 90deg,#fbbc05 90deg 180deg,#34a853 180deg 270deg,#4285f4 270deg 360deg);-webkit-background-clip:text;background-clip:text;color:transparent;">G</span>
+      เข้าสู่ระบบด้วย Google</a>
+  </div>
+</div>
+
+<!-- ═══ กล่องยืนยันออกจากระบบ (ใช้ของแอปเอง เพราะ confirm() ถูกบล็อกในบางกรอบ embed) ═══ -->
+<div id="logout-dialog" style="display:none;position:fixed;inset:0;z-index:99998;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:20px;">
+  <div style="max-width:340px;width:90%;padding:26px 22px;background:#22262f;border:1px solid rgba(255,255,255,.1);border-radius:14px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.45);">
+    <div id="logout-question" style="font-size:15px;color:#e8eaf0;margin-bottom:20px;">ต้องการออกจากระบบใช่ไหม?</div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button id="logout-cancel" type="button" onclick="closeLogoutDialog()" style="font-size:13px;padding:9px 20px;border-radius:99px;background:transparent;color:#e8eaf0;border:1px solid rgba(255,255,255,.25);cursor:pointer;">ยกเลิก</button>
+      <button id="logout-ok" type="button" onclick="confirmLogout()" style="font-size:13px;font-weight:600;padding:9px 20px;border-radius:99px;background:#dc2626;color:#fff;border:none;cursor:pointer;">ออกจากระบบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ หน้าจบหลังออกจากระบบ (เห็นเฉพาะเมื่อเบราว์เซอร์ไม่ยอมให้ปิดแท็บ) ═══ -->
+<div id="signedout-screen" style="display:none;position:fixed;inset:0;z-index:100000;align-items:center;justify-content:center;background:#1a1d24;padding:20px;text-align:center;">
+  <div>
+    <div id="signedout-title" style="font-size:18px;font-weight:600;color:#e8eaf0;margin-bottom:8px;">ออกจากระบบแล้ว</div>
+    <div id="signedout-hint" style="font-size:13px;color:#7a849a;">ปิดแท็บนี้ได้เลย (Ctrl+W)</div>
+  </div>
+</div>
+
 <div id="app">
 
   <div id="topbar">
-    <a href="<?= liffUrl ?>" target="_top" class="logo" style="text-decoration: none; color: var(--text);">
-      <span class="logo-dot"></span>🎨AW Request Manager v4
+    <a href="#" id="logo-link" target="_top" class="logo" style="text-decoration: none; color: var(--text); flex-direction: column; align-items: flex-start; gap: 0;">
+      <span style="display: flex; align-items: center; gap: 8px;"><span class="logo-dot"></span>🎨AW Request Manager v4</span>
+      <span id="env-badge" style="font-size: 10px; color: var(--muted); font-family: var(--mono);"></span>
     </a>
 
     <div class="view-toggle">
@@ -33,23 +62,60 @@
     </div>
 
     <div class="topbar-spacer"></div>
-    <span id="api-status" class="loading">กำลังโหลด...</span>
-    <a href="https://forms.gle/m5bMrXF76qwrD9wKA" target="_blank" style="display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:var(--r);background:linear-gradient(135deg,var(--ocean1),var(--ocean2));color:#fff;font-size:12px;font-weight:500;text-decoration:none;box-shadow:0 2px 10px rgba(14,165,233,.35);transition:all .15s;flex-shrink:0;">
-      ✚ Request งานใหม่
+
+    <a class="req-btn" href="https://forms.gle/m5bMrXF76qwrD9wKA" target="_blank">
+      <span class="req-icon">✚</span> Request งานใหม่
     </a>
-    <div class="theme-toggle">
-      <button class="theme-btn active" id="tbtn-dark"  onclick="setTheme('dark')">🌙 Dark</button>
-      <button class="theme-btn"        id="tbtn-grey"  onclick="setTheme('grey')">☁ Grey</button>
-      <button class="theme-btn"        id="tbtn-light" onclick="setTheme('light')">☀ Light</button>
-    </div>
-    <button id="lang-toggle" onclick="toggleLang()">EN</button>
-    <span id="user-email-display" style="font-size:11px;color:var(--muted);font-family:var(--mono);"></span>
-    <button id="logout-btn" onclick="logoutUser()" style="display:none;font-size:11px;padding:3px 10px;border-radius:99px;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);color:var(--red);transition:all .15s;"> ออกจากระบบ </button>
+
+    <span id="api-status" class="loading">กำลังโหลด...</span>
+
     <button class="btn-icon" onclick="toggleSettings()" title="Settings">⚙</button>
+
+    <!-- ── เมนูโปรไฟล์ (Avatar) ── -->
+    <div class="profile-wrap">
+      <button id="profile-btn" class="avatar-btn" onclick="toggleProfileMenu(event)" title="โปรไฟล์">
+        <img id="profile-img" alt="" />
+        <span id="profile-initials">·</span>
+      </button>
+      <div id="profile-menu" class="profile-menu">
+        <div class="pm-header">
+          <img id="pm-img" alt="" />
+          <div class="pm-id">
+            <div id="pm-name" class="pm-name"></div>
+            <div id="pm-email" class="pm-email"></div>
+          </div>
+        </div>
+        <div id="access-badge" style="align-self:flex-start;margin:0 4px 2px;"></div>
+        <div class="pm-sep"></div>
+        <div class="pm-row">
+          <span class="pm-label">ธีม</span>
+          <div class="theme-toggle">
+            <button class="theme-btn active" id="tbtn-dark"  onclick="setTheme('dark')" title="Dark">🌙</button>
+            <button class="theme-btn"        id="tbtn-grey"  onclick="setTheme('grey')" title="Grey">☁</button>
+            <button class="theme-btn"        id="tbtn-light" onclick="setTheme('light')" title="Light">☀</button>
+          </div>
+        </div>
+        <div class="pm-row">
+          <span class="pm-label">ภาษา</span>
+          <button id="lang-toggle" onclick="toggleLang()">EN</button>
+        </div>
+        <div class="pm-sep"></div>
+        <button id="logout-btn" class="pm-logout" onclick="logoutUser()">🚪 ออกจากระบบ</button>
+      </div>
+    </div>
   </div>
 
   <div id="alert-banner">
     <span>⚠</span><span id="alert-text"></span>
+  </div>
+
+  <div id="noaccess-banner" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.35);padding:12px 18px;margin:8px 14px;border-radius:var(--r);">
+    <span style="font-size:22px;">🔒</span>
+    <div style="flex:1;min-width:220px;">
+      <div style="font-weight:600;color:var(--red);">บัญชีนี้ไม่มีสิทธิ์เข้าใช้งาน</div>
+      <div style="font-size:12px;color:var(--muted);">กำลังเข้าด้วย <b id="noaccess-email" style="font-family:var(--mono);"></b> — ถ้าหยิบผิดบัญชี กดปุ่มเพื่อเลือกบัญชีบริษัทใหม่ หรือแจ้งแอดมินให้เพิ่มสิทธิ์</div>
+    </div>
+    <button onclick="switchAccount()" style="font-size:13px;font-weight:600;padding:8px 18px;border-radius:99px;background:linear-gradient(135deg,var(--ocean1),var(--ocean2));color:#fff;border:none;cursor:pointer;">🔄 เลือกบัญชีใหม่</button>
   </div>
 
   <div id="stats-bar">
@@ -92,37 +158,6 @@
     <select class="filter-select" id="f-requester" onchange="renderAll()"><option value="">— Requester —</option></select>
     <select class="filter-select" id="f-assignee" onchange="renderAll()"><option value="">— Assignee —</option></select>
 
-    <!--select class="filter-select" id="sort-field" onchange="saveSort();renderAll()">
-      <option value="no">Job No</option>
-      <option value="requestDate">Submitted Date</option>
-      <option value="estimatedDueDate">Due Date</option>
-      <option value="expectedDate">Expected Date</option>
-    </select>
-
-    <select class="filter-select" id="sort-dir" onchange="saveSort();renderAll()">
-      <option value="asc">↑ Asc</option>
-      <option value="desc">↓ Desc</option>
-    </select>
-        
-    <button class="btn-refresh" onclick="toggleSort()">
-      ↕️ เรียงลำดับ Job (Asc/Desc)
-    </button>    
-
-    <button id="sort-toggle-btn" class="btn-sort-toggle is-desc" onclick="toggleSort()">
-      ⬇️ ใหม่สุด ➔ เก่าสุด
-    </button>
-    <div style="display: flex; align-items: center; gap: 6px;">
-      
-      <select id="sort-field" class="filter-select" onchange="onSortFieldChange()">
-        <option value="no" selected># Job No.</option>
-        <option value="agreedDue">📅 Due Date (กำหนดส่ง)</option>
-        <option value="expectedDate">🎯 Expected Date (วันใช้งาน)</option>
-      </select>
-
-      <button id="sort-toggle-btn" class="btn-sort-toggle is-desc" onclick="toggleSort()">
-        ⬇️ มาก ➔ น้อย (Desc)
-      </button>     
-    </div-->
     <div class="sort-group-box">
       <select id="sort-field" class="filter-select" onchange="onSortFieldChange()">
         <option value="no" selected># Job No.</option>
@@ -131,7 +166,7 @@
       </select>
       <button id="sort-toggle-btn" class="btn-sort-toggle is-desc" onclick="toggleSort()">
         ⬇️ มาก ➔ น้อย (Desc)
-      </button>    
+      </button>
     </div>
 
     <div class="filter-spacer"></div>
@@ -154,7 +189,7 @@
     <div id="kanban-view"></div>
     <div id="list-view" style="display:none;"></div>
     <div id="gantt-view" style="display:none;"></div>
-    
+
     <div id="dashboard-view" style="display:none;">
       <div class="dash-grid-top">
         <div class="dash-card dc-total"><div class="dc-title">งานทั้งหมด</div><div class="dc-val" id="d-val-total">0</div></div>
@@ -178,13 +213,13 @@
     <div id="kpi-view" style="display:none;">
 
       <div class="dash-grid-top">
-        
+
         <div class="dash-card dc-jobdone"><div class="dc-title">งานที่ส่งมอบแล้ว (TOTAL COMPLETED JOBS)</div><div class="dc-val" id="k-val-jobdone">0 งาน</div></div>
         <div class="dash-card dc-done"><div class="dc-title">ชั่วโมงงานที่ส่งมอบรวม (Total Productive Hours)</div><div class="dc-val" id="k-val-hours">0 hrs</div></div>
         <div class="dash-card dc-total"><div class="dc-title">อัตราส่งงานตรงเวลาของทีม (Team On-Time Rate)</div><div class="dc-val" id="k-val-ontime">0%</div></div>
         <div class="dash-card dc-prog"><div class="dc-title">อัตราส่งงานเร็วกว่ากำหนด (TEAM EARLY DELIVERY RATE)</div><div class="dc-val" id="k-val-early">0%</div></div>
       </div>
-      
+
       <div class="dash-grid-bot">
         <div class="chart-box"><div class="chart-title">เปรียบเทียบประสิทธิภาพสถิติส่งงานรายบุคคล (Productivity & Punctuality)</div><div id="chart-kpi-main"></div></div>
         <div class="chart-box"><div class="chart-title">สมดุลและภาระงานในมือปัจจุบัน (Current Workload Balance)</div><div id="chart-kpi-load"></div></div>
@@ -198,7 +233,7 @@
                 <th>นักออกแบบ (Designer)</th>
                 <th>งานที่เสร็จ (Done)</th>
                 <th>ชั่วโมงสะสม (Hours)</th>
-                <th>เฉลี่ยส่งก่อนกำหนด (Avg MBO)</th>
+                <th>ค่ากลางส่งก่อนกำหนด (Median MBO)</th>
                 <th>อัตราตรงเวลา (On-Time %)</th>
                 <th>ส่งเร็วกว่ากำหนด (EARLY %)</th>
                 <th style="text-align:center;">งานในมือปัจจุบัน (Active Load)</th>
@@ -253,9 +288,29 @@
 </div>
 
 <div id="toast-container"></div>
-  
-<script src="js/script.js"></script>
 
-<?!= include('javascript'); ?>
+<!-- ═══ CONFIG (static — แทน template vars ที่ GAS เคยฉีด) ═══ -->
+<script>
+  // ทางเข้า API ทั้งหมดเป็น same-origin บน Cloudflare Pages
+  const SERVER_URL = '/api';          // ฐาน (serverFetch เลือก /api/jobs หรือ /api/action เอง)
+  const EXEC_URL = '';                // ไม่ใช้แล้ว
+  const AUTH_URL = '/api/login';      // ปุ่มล็อกอิน (เผื่อ popup ถูกบล็อก → เปิดลิงก์ตรง)
+  const POPUP_AUTH_URL = '/api/login'; // popup ล็อกอิน
+
+  // รันไทม์ (เริ่มว่าง — เติมจาก session/login)
+  let USER_EMAIL = '';
+  let USER_NAME = '';
+  let USER_PICTURE = '';
+  let SESSION_TOKEN = '';
+
+  // ลิงก์โลโก้ (LIFF เป็นทางผ่าน url เฉยๆ ไม่เช็ค auth) — ใส่ URL ที่ต้องการ หรือเว้นว่างให้เป็น #
+  const LIFF_URL = '';
+  (function () {
+    var lg = document.getElementById('logo-link');
+    if (lg && LIFF_URL) lg.setAttribute('href', LIFF_URL);
+  })();
+</script>
+
+<script src="js/app.js"></script>
 </body>
 </html>
